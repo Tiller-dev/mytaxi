@@ -1,0 +1,10 @@
+# Run with: --spring.profiles.active=postgres
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mytaxi}
+    username: ${DB_USERNAME:mytaxi}
+    password: ${DB_PASSWORD:mytaxi}
+    driver-class-name: org.postgresql.Driver
+  h2:
+    console:
+      enabled: false

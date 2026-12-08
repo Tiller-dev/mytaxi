@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>mytaxi</title>
+  <link rel="stylesheet" href="/css/app.css"/>
+  <link rel="icon" type="image/png" href="/img/favicon.png"/>
+</head>
+<body>
+<div id="app">
+  <!-- ============ LOGIN ============ -->
+  <section id="login-view" class="login">
+    <div class="login-card">
+      <img class="login-logo" src="/img/mytaxi-logo.png" alt="myTaxi"/>
+      <p class="muted">Taxi rides on the main road. Sign in to continue.</p>
+      <form id="login-form" class="stack">
+        <label>Username
+          <input name="username" autocomplete="username" value="passenger1" required/>
+        </label>
+        <label>Password
+          <input name="password" type="password" autocomplete="current-password" value="mytaxi123" required/>
+        </label>
+        <button class="btn primary" type="submit">Sign in</button>
+        <div id="login-error" class="error"></div>
+      </form>
+      <div class="demo">
+        <div class="demo-title">Demo logins &middot; password <code>mytaxi123</code></div>
+        <div class="demo-grid">
+          <button class="chip" data-user="passenger1">Passenger &middot; passenger1</button>
+          <button class="chip" data-user="passenger2">Passenger &middot; passenger2</button>
+          <button class="chip" data-user="driver1">Driver &middot; driver1</button>
+          <button class="chip" data-user="driver2">Driver &middot; driver2</button>
+          <button class="chip" data-user="driver3">Driver &middot; driver3</button>
+          <button class="chip" data-user="owner1">Owner &middot; owner1</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="main-view" class="hidden">
+    <header class="topbar">
+      <img class="topbar-logo" src="/img/mytaxi-logo.png" alt="myTaxi"/>
+      <div class="who">
+        <span id="who-name"></span>
+        <span id="who-role" class="pill"></span>
+      </div>
+      <div class="live" id="live"><span class="dot"></span> live</div>
+      <button class="btn ghost" id="logout">Sign out</button>
+    </header>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ---------- PASSENGER ---------- -->
+    <main id="passenger-view" class="layout hidden">
+      <div class="col map-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Main road</h2>
+            <span class="hint">Tap a stop to pin your pickup</span>
+          </div>
+          <canvas id="map" class="map" width="1000" height="420"></canvas>
+          <div class="legend">
+            <span><i class="sw taxi"></i> online taxi</span>
+            <span><i class="sw wait"></i> waiting passenger</span>
+            <span><i class="sw stop"></i> stop</span>
+            <span><i class="sw me"></i> you</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Request a pickup</h2></div>
+          <form id="request-form" class="row wrap">
+            <label class="grow">Pickup stop
+              <select id="pickup-select" required></select>
+            </label>
+            <label class="grow">Going to (optional)
+              <select id="dropoff-select"><option value="">Not sure yet</option></select>
+            </label>
+            <label>Pay with
+              <select id="pay-method">
+                <option value="WALLET">In-app wallet</option>
+                <option value="CASH">Cash</option>
+              </select>
+            </label>
+            <button class="btn primary" type="submit">Request pickup</button>
+          </form>
+          <div id="fare-preview" class="preview muted"></div>
+        </div>
+
+        <div class="card" id="active-trip-card">
+          <div class="card-head"><h2>Your current trip</h2></div>
+          <div id="active-trip" class="muted">No trip yet.</div>
+        </div>
+      </div>
+
+      <aside class="col side-col">
+        <div class="card stats">
+          <div class="stat"><div class="stat-label">Wallet</div><div class="stat-value" id="wallet-balance">–</div></div>
+          <div class="stat"><div class="stat-label">Trips taken</div><div class="stat-value" id="trip-count">–</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Top up wallet</h2></div>
+          <form id="topup-form" class="row">
+            <input id="topup-amount" type="number" min="1" step="0.01" value="50" class="grow"/>
+            <button class="btn primary" type="submit">Top up</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Your discounts</h2></div>
+          <div id="discounts" class="list muted">–</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Plan next trip</h2></div>
+          <form id="plan-form" class="row wrap">
+            <select id="plan-from" class="grow"></select>
+            <select id="plan-to" class="grow"></select>
+            <button class="btn" type="submit">Estimate</button>
+          </form>
+          <div id="plan-result" class="preview muted"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Trip history</h2></div>
+          <div id="history" class="list muted">–</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ---------- DRIVER ---------- -->
+    <main id="driver-view" class="layout hidden">
+      <div class="col map-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Waiting passengers on the main road</h2>
+            <div class="row">
+              <span id="driver-state" class="pill">offline</span>
+              <button class="btn primary" id="toggle-online">Go online</button>
+            </div>
+          </div>
+          <canvas id="driver-map" class="map" width="1000" height="420"></canvas>
+          <div class="legend">
+            <span><i class="sw me"></i> you</span>
+            <span><i class="sw wait"></i> waiting passenger</span>
+            <span><i class="sw taxi"></i> other taxi</span>
+            <span><i class="sw stop"></i> stop</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Waiting list</h2><span class="hint">Accept the closest rider</span></div>
+          <div id="waiting-list" class="list muted">Nobody waiting right now.</div>
+        </div>
+      </div>
+
+      <aside class="col side-col">
+        <div class="card" id="current-trip-card">
+          <div class="card-head"><h2>Current trip</h2></div>
+          <div id="driver-trip" class="muted">No trip. Accept a passenger to start.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Daily check-in to owner</h2><span id="checkin-state" class="pill">not done</span></div>
+          <div id="checkin-summary" class="preview muted"></div>
+          <form id="checkin-form" class="stack">
+            <label>Cash you took
+              <input id="cash-taken" type="number" min="0" step="0.01" value="0"/>
+            </label>
+            <label>Amount handing over
+              <input id="cash-handover" type="number" min="0" step="0.01" value="0"/>
+            </label>
+            <label>Notes (optional)
+              <input id="checkin-notes" type="text" maxlength="300" placeholder="e.g. short by R20, will bring tomorrow"/>
+            </label>
+            <button class="btn primary" type="submit">Submit check-in</button>
+          </form>
+          <div class="muted small">Trips done and in-app money are worked out from your completed trips today.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>My trips</h2></div>
+          <div id="driver-history" class="list muted">–</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ---------- OWNER ---------- -->
+    <main id="owner-view" class="layout hidden">
+      <div class="col">
+        <div class="card stats">
+          <div class="stat"><div class="stat-label">Today (cash)</div><div class="stat-value" id="today-cash">–</div></div>
+          <div class="stat"><div class="stat-label">Today (in-app)</div><div class="stat-value" id="today-inapp">–</div></div>
+          <div class="stat"><div class="stat-label">Today trips</div><div class="stat-value" id="today-trips">–</div></div>
+          <div class="stat"><div class="stat-label">Last 14 days</div><div class="stat-value" id="total-earnings">–</div></div>
+          <div class="stat"><div class="stat-label">Taxis working</div><div class="stat-value" id="active-taxis">–</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Earnings by day</h2><span class="hint">cash vs in-app</span></div>
+          <div id="by-day" class="list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Earnings per driver</h2></div>
+          <div id="by-driver" class="list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Earnings per taxi</h2></div>
+          <div id="by-taxi" class="list"></div>
+        </div>
+      </div>
+
+      <aside class="col side-col">
+        <div class="card">
+          <div class="card-head"><h2>Who is on each taxi</h2><span class="hint">live</span></div>
+          <div id="occupancy" class="list muted">–</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Driver check-ins</h2></div>
+          <div id="checkins" class="list muted">–</div>
+        </div>
+      </aside>
+    </main>
+  </section>
+</div>
+
+<script src="/vendor/sockjs.min.js"></script>
+<script src="/vendor/stomp.umd.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

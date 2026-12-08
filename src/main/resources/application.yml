@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: mytaxi
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/mytaxi;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  thymeleaf:
+    cache: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+mytaxi:
+  jwt:
+    # Override in production: MYTAXI_JWT_SECRET must be >= 32 characters.
+    secret: ${MYTAXI_JWT_SECRET:mytaxi-demo-secret-change-me-please-32chars}
+    ttl-hours: 12
+  pricing:
+    base-fare: 10.00
+    per-km: 12.50
+    minimum-fare: 15.00
+    pickup-radius-km: 2.0
+    earnings-window-days: 14
+
+server:
+  port: ${PORT:8080}
+
+logging:
+  level:
+    org.flywaydb: info
